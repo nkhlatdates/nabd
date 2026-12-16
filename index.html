@@ -192,6 +192,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface)
 dialog::backdrop{background:rgba(0,0,0,.45)}
 #dlgBody{display:flex;flex-direction:column;gap:12px}
 #toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);inset-inline:0;margin:auto;width:fit-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:99px;font-size:14px;z-index:9}
+ol.hsteps{list-style:none;padding:0;margin:6px 0;line-height:1.9}ol.hsteps li{padding:4px 30px 4px 0;position:relative}ol.hsteps li::before{content:'○';position:absolute;right:6px;color:#9A94A3;font-weight:700}ol.hsteps li.ok::before{content:'✔';color:#1FA37A}ol.hsteps li.ok{color:#1FA37A}
 ol.steps{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:4px}
 .mxw{max-height:70vh;overflow:auto}
 table.mxt{width:auto;border-collapse:separate;border-spacing:0}
@@ -709,7 +710,9 @@ const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padSta
 function nowSlot(){const d=new Date(),day=d.getDay(),m=d.getHours()*60+d.getMinutes();let per=null;for(let p=1;p<=16;p++)if(m>=pStart(p)&&m<pEnd(p))per=p;return {day:day<=4?day:null,per,m}}
 
 /* ---------- indexes ---------- */
+const SPN0={'برمجيات الحاسب':'تقنية البرمجة وتطوير الويب','شبكات الحاسب':'تقنية شبكات الحاسب','الدعم الفني للحاسب':'تقنية الدعم الفني للحاسب'};
 function build(){
+  (S.trainees||[]).forEach(t=>{if(SPN0[t.major])t.major=SPN0[t.major]});(S.sections||[]).forEach(x=>{if(SPN0[x.major])x.major=SPN0[x.major]});
   const ix={sec:new Map(),mBySec:new Map(),enBySec:new Map(),enByT:new Map(),tr:new Map(),rooms:new Map(),trainers:new Map(),maxP:8};
   const push=(m,k,v)=>{let a=m.get(k);if(!a)m.set(k,a=[]);a.push(v)};
   S.sections.forEach(s=>ix.sec.set(s.id,s));
@@ -1115,8 +1118,8 @@ function actHal(d){const R=halSolve(d.v),t=IX.tr.get(d.v)||{id:d.v},when=ms=>{co
   ${!R.hasPlan?'<p class="hint">لا تتوفر خطته الدراسية في البيانات، فالبدائل غير متاحة.</p>':''}
   ${R.opts.length?`<div class="scroll"><table><thead><tr><th></th><th>المقرر</th><th>الشعب</th><th>المواعيد</th><th class="num">الساعات</th><th>المسجلون/السعة</th><th>الحالة</th></tr></thead><tbody>${R.opts.slice(0,14).map(x=>{const s=stl(x);return `<tr${R.pick.has(x)?' style="background:#F2FBF7"':''}><td>${R.pick.has(x)?'✔':''}</td><td><b>${e(x.code)}</b> ${e(x.name)}</td><td dir="ltr" style="text-align:right">${e(x.secs.join(' / '))}</td><td>${e(when(x.ms))}</td><td class="num">${x.cr}</td><td dir="ltr" style="text-align:right">${e(seats(x))}</td><td><span class="cty" style="--c:${s[1]}">${s[0]}</span></td></tr>`}).join('')}</tbody></table></div>`:'<p class="hint">لا توجد مقررات متاحة له في خطته غير المسجلة.</p>'}
   <p class="cap">✔ = الحل المقترح: شعب لا تتعارض مع جدوله ولا مع بعضها حتى تصل ساعاته إلى 12. المقاعد من آخر تحديث للبيانات، ورايات تتحقق منها عند التسجيل.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="halcopy">نسخ رمز الحل وفتح رايات</button><button class="btn" data-go="regtool">طريقة الاستخدام</button></div>`)};
-function actHalCopy(){const c=window.HAL_CODE||'';const done=()=>{toast('نُسخ رمز الحل. افتح SFAREGS في رايات ثم اضغط زر «تكملة التسجيل» في المفضلة.');window.open(HAL_URL,'_blank','noopener')};try{navigator.clipboard.writeText(c).then(done,()=>{prompt('انسخ رمز الحل:',c);window.open(HAL_URL,'_blank','noopener')})}catch(x){prompt('انسخ رمز الحل:',c)}};
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="halcopy">نسخ رمز الحل وفتح رايات</button><button class="btn" data-go="regtool">طريقة الاستخدام</button></div><div id="halSteps"></div>`)};
+function actHalCopy(){const c=window.HAL_CODE||'';const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);const steps=()=>{const el=document.getElementById('halSteps');if(el)el.innerHTML=`<h3>متابعة الإنجاز</h3><ol class="hsteps"><li class="ok">نُسخ رمز الحل</li><li class="ok">فُتحت رايات في تبويب جديد</li><li>في رايات: اكتب <b>SFAREGS</b> في خانة البحث وافتح شاشة «حذف وإضافة»</li><li>اضغط زر <b>«تكملة التسجيل»</b> في شريط المفضلة، ثم «تعبئة رقم المتدرب والفصل»</li><li>أضف الشعب المعلّمة ✔ واحفظ في رايات</li><li>بعد التحديث التالي يظهر المتدرب في «حُلّت حالته»</li></ol>${mob?'<div class="note">زر «تكملة التسجيل» يعمل من متصفح الكمبيوتر (كروم أو إيدج)، ولا يعمل من الجوال. من الجوال تستطيع مراجعة الحل وإدخال الشعب يدوياً في رايات.</div>':''}`};const done=()=>{toast('نُسخ رمز الحل وفُتحت رايات.');steps();window.open(HAL_URL,'_blank','noopener')};try{navigator.clipboard.writeText(c).then(done,()=>{prompt('انسخ رمز الحل:',c);window.open(HAL_URL,'_blank','noopener')})}catch(x){prompt('انسخ رمز الحل:',c)}};
 /* ---------- actor from SFASTCA audit ---------- */
 const AUD_IX=new Map(),WHO_M=new WeakMap();const audRows=tid=>{if(!S.actors||!S.actors.items)return null;if(AUD_IX.__s!==S.actors){AUD_IX.clear();AUD_IX.__s=S.actors}if(AUD_IX.has(tid))return AUD_IX.get(tid);const a=S.actors.items[tid];if(!a){AUD_IX.set(tid,null);return null}
   const pd=t=>{const m=/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/.exec(t||'');return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')} ${m[4].padStart(2,'0')}:${m[5]}`:''};
